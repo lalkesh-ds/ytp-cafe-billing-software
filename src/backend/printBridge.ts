@@ -52,7 +52,8 @@ function isAllowedBridgeOrigin(origin: string | undefined): boolean {
     origin.startsWith('http://127.0.0.1:') ||
     origin.startsWith('http://localhost:') ||
     origin.startsWith('file://') ||
-    /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)
+    /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin) ||
+    /^https:\/\/[a-z0-9-]+\.onrender\.com$/i.test(origin)
   ) {
     return true;
   }
