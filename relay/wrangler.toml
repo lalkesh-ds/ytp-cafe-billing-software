@@ -1,0 +1,10 @@
+# Optional: Free Cloudflare Worker Webhook Relay
+name = "ytp-cafe-webhook-relay"
+main = "cloudflare-worker.js"
+compatibility_date = "2026-01-01"
+
+# Create KV namespace with: npx wrangler kv namespace create WEBHOOK_EVENTS
+# Then paste its id below:
+# [[kv_namespaces]]
+# binding = "WEBHOOK_EVENTS"
+# id = "YOUR_KV_NAMESPACE_ID"
