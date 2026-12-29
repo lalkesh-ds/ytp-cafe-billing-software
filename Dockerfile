@@ -4,6 +4,8 @@ COPY package*.json ./
 RUN npm ci --ignore-scripts
 COPY tsconfig*.json vite.config.ts tailwind.config.js postcss.config.js ./
 COPY src ./src
+COPY electron ./electron
+COPY api ./api
 RUN npm run build
 
 FROM node:22-slim AS runner

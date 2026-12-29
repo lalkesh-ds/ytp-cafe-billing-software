@@ -10,7 +10,9 @@ dotenv.config();
 const port = Number.parseInt(process.env.PORT || process.env.POS_API_PORT || '47821', 10);
 const host = process.env.HOST || '0.0.0.0';
 const uploadsDir = path.resolve(process.cwd(), 'data', 'uploads');
-const distDir = path.resolve(__dirname, '../../dist');
+const distDir = fs.existsSync(path.resolve(process.cwd(), 'dist'))
+  ? path.resolve(process.cwd(), 'dist')
+  : path.resolve(__dirname, '../../../dist');
 
 async function main() {
   const supabase = getSupabaseAdminClient();
