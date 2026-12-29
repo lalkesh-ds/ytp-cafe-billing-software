@@ -328,10 +328,15 @@ function buildCorsOriginCheck(allowedOrigins?: string[]) {
     process.env.VERCEL_URL,
     process.env.VERCEL_PROJECT_PRODUCTION_URL,
     process.env.VERCEL_BRANCH_URL,
+    process.env.RENDER_EXTERNAL_HOSTNAME,
   ]) {
     if (vercelHost && vercelHost.trim()) {
       configured.add(`https://${vercelHost.trim()}`);
     }
+  }
+
+  if (process.env.RENDER_EXTERNAL_URL && process.env.RENDER_EXTERNAL_URL.trim()) {
+    configured.add(process.env.RENDER_EXTERNAL_URL.trim().replace(/\/+$/, ''));
   }
 
   return (
