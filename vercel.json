@@ -1,5 +1,6 @@
 {
   "version": 2,
+  "installCommand": "npm install --omit=optional",
   "buildCommand": "npm run build:renderer",
   "outputDirectory": "dist",
   "functions": {
