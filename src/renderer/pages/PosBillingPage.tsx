@@ -27,6 +27,11 @@ import {
   smartSearchProducts,
 } from '../../shared/smartSearch';
 import { apiRequest, getApiBaseUrl } from '../lib/api';
+import {
+  autoPrintOrderIfNeeded,
+  printOrderKotSmart,
+  printOrderReceiptSmart,
+} from '../lib/printClient';
 import { formatCurrency } from '../lib/format';
 import { useAuthStore } from '../store/authStore';
 import {
@@ -87,15 +92,12 @@ export function PosBillingPage() {
     if (!token || !lastCreatedOrder) return;
     setPrintingKind(kind);
     setPrintStatusMsg(null);
-    const endpoint =
-      kind === 'kot'
-        ? `/api/orders/${lastCreatedOrder.id}/print-kot`
-        : `/api/orders/${lastCreatedOrder.id}/print-receipt`;
     try {
-      await apiRequest<{ success: boolean; bytesWritten: number }>(endpoint, {
-        method: 'POST',
-        token,
-      });
+      if (kind === 'kot') {
+        await printOrderKotSmart(token, lastCreatedOrder.id);
+      } else {
+        await printOrderReceiptSmart(token, lastCreatedOrder.id);
+      }
       setLastCreatedOrder((prev) =>
         prev
           ? {
@@ -290,6 +292,20 @@ export function PosBillingPage() {
       setPrintStatusMsg(null);
       pos.clearCart();
       setCustomerLookupMsg(null);
+      void autoPrintOrderIfNeeded(token, created, settings).then((res) => {
+        if (res.kotPrinted || res.receiptPrinted) {
+          setLastCreatedOrder((prev) =>
+            prev && prev.id === created.id
+              ? {
+                  ...prev,
+                  kotPrintedCount: prev.kotPrintedCount + (res.kotPrinted ? 1 : 0),
+                  receiptPrintedCount:
+                    prev.receiptPrintedCount + (res.receiptPrinted ? 1 : 0),
+                }
+              : prev
+          );
+        }
+      });
       if (created.paymentMethod === 'upi' && created.paymentStatus === 'pending') {
         setShowUpiQr(true);
       }
@@ -832,7 +848,27 @@ export function PosBillingPage() {
         <UpiQrModal
           order={lastCreatedOrder}
           onClose={() => setShowUpiQr(false)}
-          onPaymentVerified={(updated) => setLastCreatedOrder(updated)}
+          onPaymentVerified={(updated) => {
+            setLastCreatedOrder(updated);
+            if (token) {
+              void autoPrintOrderIfNeeded(token, updated, settings).then((res) => {
+                if (res.kotPrinted || res.receiptPrinted) {
+                  setLastCreatedOrder((prev) =>
+                    prev && prev.id === updated.id
+                      ? {
+                          ...prev,
+                          kotPrintedCount:
+                            prev.kotPrintedCount + (res.kotPrinted ? 1 : 0),
+                          receiptPrintedCount:
+                            prev.receiptPrintedCount +
+                            (res.receiptPrinted ? 1 : 0),
+                        }
+                      : prev
+                  );
+                }
+              });
+            }
+          }}
         />
       )}
     </div>

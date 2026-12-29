@@ -1938,10 +1938,12 @@ export function createSupabaseApiApp(
         details: { orderNumber, paymentMethod: parsed.data.paymentMethod, grandTotalPaise },
       });
 
+      const isServerlessCloud = process.env.VERCEL === '1';
       const canAutoPrint =
-        settings.printerInterface === 'mock' ||
-        (settings.printerInterface === 'windows_spooler' && Boolean(settings.printerName)) ||
-        (settings.printerInterface === 'tcp_escpos' && Boolean(settings.printerIp));
+        !isServerlessCloud &&
+        (settings.printerInterface === 'mock' ||
+          (settings.printerInterface === 'windows_spooler' && Boolean(settings.printerName)) ||
+          (settings.printerInterface === 'tcp_escpos' && Boolean(settings.printerIp)));
 
       if (canAutoPrint && settings.printerPrintKotAuto) {
         await printOrderKot(orderId);
@@ -2169,6 +2171,63 @@ export function createSupabaseApiApp(
       kotText: formatKotPreviewText(kot, settings.printerPaperWidthMm),
       receiptText: formatReceiptPreviewText(receipt, settings.printerPaperWidthMm),
     });
+  });
+
+  app.get('/api/orders/:id/print-payload', requireAuth, async (req, res) => {
+    const order = await getOrderById(Number(req.params.id));
+    if (!order) {
+      res.status(404).json({ error: 'Order not found' });
+      return;
+    }
+    const { settings, kot, receipt } = await buildOrderPrintPayloads(order);
+    res.json({
+      settings,
+      kot,
+      receipt,
+      canPrintReceipt: order.paymentStatus === 'paid',
+    });
+  });
+
+  app.post('/api/orders/:id/mark-printed', requireAuth, async (req, res) => {
+    const order = await getOrderById(Number(req.params.id));
+    if (!order) {
+      res.status(404).json({ error: 'Order not found' });
+      return;
+    }
+    const type = req.body?.type;
+    if (type !== 'kot' && type !== 'receipt') {
+      res.status(400).json({ error: 'type must be "kot" or "receipt"' });
+      return;
+    }
+    const now = new Date().toISOString();
+    if (type === 'kot') {
+      const settings = await getSettings();
+      await supabase
+        .from('kot_tickets')
+        .update({
+          status: 'printed',
+          printer_name: settings.printerName ?? settings.printerInterface,
+          error_message: null,
+          printed_at: now,
+        })
+        .eq('order_id', order.id);
+      await supabase
+        .from('orders')
+        .update({
+          kot_printed_count: order.kotPrintedCount + 1,
+          updated_at: now,
+        })
+        .eq('id', order.id);
+    } else {
+      await supabase
+        .from('orders')
+        .update({
+          receipt_printed_count: order.receiptPrintedCount + 1,
+          updated_at: now,
+        })
+        .eq('id', order.id);
+    }
+    res.json({ ok: true, order: await getOrderById(order.id) });
   });
 
   app.post('/api/orders/:id/print-kot', requireAuth, async (req, res) => {

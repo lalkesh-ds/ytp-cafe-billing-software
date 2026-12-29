@@ -13,6 +13,7 @@ import { AddItemsModal } from '../components/AddItemsModal';
 import { UpiQrModal } from '../components/UpiQrModal';
 import { shareOrderOnWhatsApp } from '../lib/whatsappLauncher';
 import { apiRequest } from '../lib/api';
+import { printOrderKotSmart, printOrderReceiptSmart } from '../lib/printClient';
 import { formatCurrency, formatDateTime } from '../lib/format';
 import { useAuthStore } from '../store/authStore';
 
@@ -60,15 +61,12 @@ export function OrdersPage() {
     const key = `${order.id}-${kind}`;
     setPrintingKey(key);
     setFeedback(null);
-    const endpoint =
-      kind === 'kot'
-        ? `/api/orders/${order.id}/print-kot`
-        : `/api/orders/${order.id}/print-receipt`;
     try {
-      await apiRequest<{ success: boolean; bytesWritten: number }>(endpoint, {
-        method: 'POST',
-        token,
-      });
+      if (kind === 'kot') {
+        await printOrderKotSmart(token, order.id);
+      } else {
+        await printOrderReceiptSmart(token, order.id);
+      }
       setFeedback({
         type: 'success',
         text: `${kind === 'kot' ? 'KOT' : 'Customer Bill'} printed for ${order.orderNumber}!`,

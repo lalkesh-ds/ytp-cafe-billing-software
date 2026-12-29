@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Printer, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { printOrderKotSmart, printOrderReceiptSmart } from '../lib/printClient';
 import { useAuthStore } from '../store/authStore';
 
 interface PrintPreviewModalProps {
@@ -46,15 +47,11 @@ export function PrintPreviewModal({
   const handlePrint = async (kind: 'kot' | 'receipt') => {
     if (!token) return;
     setStatusMsg(null);
-    const endpoint =
-      kind === 'kot'
-        ? `/api/orders/${orderId}/print-kot`
-        : `/api/orders/${orderId}/print-receipt`;
     try {
-      const res = await apiRequest<{ success: boolean; bytesWritten: number }>(
-        endpoint,
-        { method: 'POST', token }
-      );
+      const res =
+        kind === 'kot'
+          ? await printOrderKotSmart(token, orderId)
+          : await printOrderReceiptSmart(token, orderId);
       setStatusMsg(
         `${kind === 'kot' ? 'KOT' : 'Customer Receipt'} sent (${res.bytesWritten} bytes).`
       );

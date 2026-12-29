@@ -11,6 +11,7 @@
     "build:renderer": "vite build",
     "build": "npm run build:node && npm run build:renderer",
     "start:server": "node dist-electron/src/backend/startStandalone.js",
+    "start:print-bridge": "node dist-electron/src/backend/printBridge.js",
     "dist:win": "npm run build && electron-builder --win --x64",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json --noEmit",
     "postinstall": "node -e \"if (!process.env.VERCEL && !process.env.CI) { require('child_process').execSync('electron-rebuild -f -w better-sqlite3', { stdio: 'inherit' }); }\"",

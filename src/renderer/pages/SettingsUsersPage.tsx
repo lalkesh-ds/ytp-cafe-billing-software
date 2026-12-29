@@ -7,6 +7,7 @@ import type {
   UserRole,
 } from '../../shared/types';
 import { apiRequest } from '../lib/api';
+import { detectPrintersSmart, testPrintSmart } from '../lib/printClient';
 import { formatDateTime } from '../lib/format';
 import { useAuthStore } from '../store/authStore';
 
@@ -62,17 +63,18 @@ export function SettingsUsersPage() {
   const loadPrinterInfo = useCallback(async () => {
     if (!token) return;
     try {
-      const res = await apiRequest<{
-        printers: string[];
-        status: { connected: boolean; statusText: string };
-      }>('/api/printer/detect', { token });
+      const res = await detectPrintersSmart(token, settings);
       setDetectedPrinters(res.printers);
       setPrinterConnected(res.status.connected);
-      setPrinterStatusText(res.status.statusText);
+      setPrinterStatusText(
+        res.viaBridge
+          ? `${res.status.statusText} (Local Print Bridge)`
+          : res.status.statusText
+      );
     } catch {
       setPrinterStatusText('Unable to detect printers');
     }
-  }, [token]);
+  }, [token, settings]);
 
   useEffect(() => {
     void loadAdminData();
@@ -126,10 +128,7 @@ export function SettingsUsersPage() {
     if (!token) return;
     setPrinterMsg(null);
     try {
-      const res = await apiRequest<{ success: boolean; bytesWritten: number }>(
-        '/api/printer/test-print',
-        { method: 'POST', token }
-      );
+      const res = await testPrintSmart(token, settings);
       setPrinterMsg(`Test print sent (${res.bytesWritten} bytes). Check printer!`);
     } catch (err) {
       setPrinterMsg(err instanceof Error ? err.message : 'Test print failed');
