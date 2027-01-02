@@ -1,7 +1,13 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Express } from 'express';
-import { getSupabaseAdminClient, isSupabaseConfigured } from '../src/backend/db/supabaseClient';
-import { createSupabaseApiApp } from '../src/backend/supabaseServer';
+
+const {
+  getSupabaseAdminClient,
+  isSupabaseConfigured,
+} = require('../src/backend/db/supabaseClient') as typeof import('../src/backend/db/supabaseClient');
+const {
+  createSupabaseApiApp,
+} = require('../src/backend/supabaseServer') as typeof import('../src/backend/supabaseServer');
 
 let cachedApp: Express | null = null;
 
@@ -15,7 +21,7 @@ function getApp(): Express {
   return cachedApp;
 }
 
-export default function handler(req: IncomingMessage, res: ServerResponse): void {
+function handler(req: IncomingMessage, res: ServerResponse): void {
   if (!isSupabaseConfigured()) {
     res.statusCode = 500;
     res.setHeader('Content-Type', 'application/json');
@@ -31,3 +37,5 @@ export default function handler(req: IncomingMessage, res: ServerResponse): void
   const app = getApp();
   app(req as Parameters<Express>[0], res as Parameters<Express>[1]);
 }
+
+module.exports = handler;
